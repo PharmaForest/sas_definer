@@ -1,0 +1,1050 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- =================================================================== -->
+<!-- SAS XMLMap for reading Define-XML 2.0 and 2.1                       -->
+<!--                                                                     -->
+<!-- This is the single-source map for Define-XML 2.0 and 2.1.         -->
+<!-- %define2meta() copies it to a temp fileref at call time,          -->
+<!-- substituting the def namespace URI bound to {2} and the           -->
+<!-- SXLEMAP name for the detected version (v2.1 -> v2.0).             -->
+<!--                                                                     -->
+<!-- Usage:                                                              -->
+<!--   libname def xmlv2 "define.xml" xmlmap="define2.map";            -->
+<!--                                                                     -->
+<!-- Design notes:                                                       -->
+<!-- - Reads ODM/Define-XML directly (no prior XSLT normalization).      -->
+<!-- - 1:1 child elements (def:leaf, Description/TranslatedText,         -->
+<!--   def:Origin, ExternalCodeList, def:DocumentRef/def:PDFPageRef,     -->
+<!--   Alias, def:Class/def:SubClass, WhereClauseRef) are folded into    -->
+<!--   the parent table as columns. If such an element occurs more than  -->
+<!--   once, only the FIRST occurrence is captured.                      -->
+<!-- - 1:N child elements are mapped to separate tables. Parent-child    -->
+<!--   links are generated numeric counters ("<Entity>Seq" columns,      -->
+<!--   class="ORDINAL" + retain="YES" + INCREMENT-PATH). Merge child     -->
+<!--   with parent on the <Entity>Seq column to attach the parent OID.   -->
+<!-- - OID columns are named <Entity>OID (ItemGroupOID, ItemOID, ...)    -->
+<!--   so that merge keys always have the same column name.              -->
+<!--                                                                     -->
+<!-- Namespace IDs used in {n} path notation:                            -->
+<!--   {1} = http://www.cdisc.org/ns/odm/v1.3     (default ODM elements) -->
+<!--   {2} = http://www.cdisc.org/ns/def/v2.1     (def: elements/attrs)  -->
+<!--   {3} = http://www.w3.org/1999/xlink         (xlink:href)           -->
+<!--   {4} = http://www.w3.org/XML/1998/namespace (xml:lang)             -->
+<!--   {5} = http://www.w3.org/2001/XMLSchema-instance (xsi:)            -->
+<!--   {6} = http://www.cdisc.org/ns/arm/v1.0     (arm: elements, 2.1)   -->
+<!--                                                                     -->
+<!-- Note: def:Standards, def:SubClass, def:StandardOID,                 -->
+<!-- def:IsNonStandard, def:HasNoData, def:Origin/@Source and the arm:*  -->
+<!-- tables exist only in Define-XML 2.1. They stay missing/empty in     -->
+<!-- 2.0 files, so the raw table schema is identical across versions.    -->
+<!-- =================================================================== -->
+<SXLEMAP name="DEFINE21" version="2.1">
+
+<NAMESPACES count="6">
+   <NS id="1" prefix="odm">http://www.cdisc.org/ns/odm/v1.3</NS>
+   <NS id="2" prefix="def">http://www.cdisc.org/ns/def/v2.1</NS>
+   <NS id="3" prefix="xlink">http://www.w3.org/1999/xlink</NS>
+   <NS id="4" prefix="xml">http://www.w3.org/XML/1998/namespace</NS>
+   <NS id="5" prefix="xsi">http://www.w3.org/2001/XMLSchema-instance</NS>
+   <NS id="6" prefix="arm">http://www.cdisc.org/ns/arm/v1.0</NS>
+</NAMESPACES>
+
+<!-- =================================================================== -->
+<!-- File header (ODM element attributes)                                -->
+<!-- =================================================================== -->
+<TABLE name="DefineDocument">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM</TABLE-PATH>
+   <TABLE-DESCRIPTION>ODM file information</TABLE-DESCRIPTION>
+
+   <COLUMN name="FileOID">
+     <PATH syntax="XPathENR">/{1}ODM/@FileOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="AsOfDateTime">
+     <PATH syntax="XPathENR">/{1}ODM/@AsOfDateTime</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>32</LENGTH>
+   </COLUMN>
+   <COLUMN name="CreationDateTime">
+     <PATH syntax="XPathENR">/{1}ODM/@CreationDateTime</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>32</LENGTH>
+   </COLUMN>
+   <COLUMN name="Description">
+     <PATH syntax="XPathENR">/{1}ODM/@Description</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="FileType">
+     <PATH syntax="XPathENR">/{1}ODM/@FileType</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>13</LENGTH>
+   </COLUMN>
+   <COLUMN name="Granularity">
+     <PATH syntax="XPathENR">/{1}ODM/@Granularity</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>15</LENGTH>
+   </COLUMN>
+   <COLUMN name="Id">
+     <PATH syntax="XPathENR">/{1}ODM/@Id</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="ODMVersion">
+     <PATH syntax="XPathENR">/{1}ODM/@ODMVersion</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>32</LENGTH>
+   </COLUMN>
+   <COLUMN name="Originator">
+     <PATH syntax="XPathENR">/{1}ODM/@Originator</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="PriorFileOID">
+     <PATH syntax="XPathENR">/{1}ODM/@PriorFileOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="SourceSystem">
+     <PATH syntax="XPathENR">/{1}ODM/@SourceSystem</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="SourceSystemVersion">
+     <PATH syntax="XPathENR">/{1}ODM/@SourceSystemVersion</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="Context">
+     <PATH syntax="XPathENR">/{1}ODM/@{2}Context</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="SchemaLocation">
+     <PATH syntax="XPathENR">/{1}ODM/@{5}schemaLocation</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<!-- =================================================================== -->
+<!-- Study + GlobalVariables (folded)                                    -->
+<!-- =================================================================== -->
+<TABLE name="Study">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study</TABLE-PATH>
+   <TABLE-DESCRIPTION>Study description</TABLE-DESCRIPTION>
+
+   <COLUMN name="StudyOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="StudyName">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}GlobalVariables/{1}StudyName</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>200</LENGTH>
+   </COLUMN>
+   <COLUMN name="StudyDescription">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}GlobalVariables/{1}StudyDescription</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="ProtocolName">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}GlobalVariables/{1}ProtocolName</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>200</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<!-- =================================================================== -->
+<!-- MetaDataVersion                                                     -->
+<!-- =================================================================== -->
+<TABLE name="MetaDataVersion">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion</TABLE-PATH>
+   <TABLE-DESCRIPTION>Metadata version information</TABLE-DESCRIPTION>
+
+   <COLUMN name="MetaDataVersionOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Name">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/@Name</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Description">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/@Description</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="IncludedOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/@IncludedOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="IncludedStudyOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/@IncludedStudyOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="DefineVersion">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/@{2}DefineVersion</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>32</LENGTH>
+   </COLUMN>
+   <COLUMN name="StandardName">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/@{2}StandardName</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="StandardVersion">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/@{2}StandardVersion</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>32</LENGTH>
+   </COLUMN>
+   <COLUMN name="CommentOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/@{2}CommentOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<!-- =================================================================== -->
+<!-- def:Standards/def:Standard (Define-XML 2.1)                         -->
+<!-- =================================================================== -->
+<TABLE name="Standards">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}Standards/{2}Standard</TABLE-PATH>
+   <TABLE-DESCRIPTION>Standards referenced in the define document</TABLE-DESCRIPTION>
+
+   <COLUMN name="StandardOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}Standards/{2}Standard/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Name">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}Standards/{2}Standard/@Name</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Type">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}Standards/{2}Standard/@Type</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>20</LENGTH>
+   </COLUMN>
+   <COLUMN name="PublishingSet">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}Standards/{2}Standard/@PublishingSet</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>20</LENGTH>
+   </COLUMN>
+   <COLUMN name="Version">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}Standards/{2}Standard/@Version</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>32</LENGTH>
+   </COLUMN>
+   <COLUMN name="Status">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}Standards/{2}Standard/@Status</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>20</LENGTH>
+   </COLUMN>
+   <COLUMN name="CommentOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}Standards/{2}Standard/@{2}CommentOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<!-- =================================================================== -->
+<!-- def:AnnotatedCRF / def:SupplementalDoc document references          -->
+<!-- =================================================================== -->
+<TABLE name="AnnotatedCRFs">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}AnnotatedCRF/{2}DocumentRef</TABLE-PATH>
+   <TABLE-DESCRIPTION>Annotated CRF metadata</TABLE-DESCRIPTION>
+
+   <COLUMN name="leafID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}AnnotatedCRF/{2}DocumentRef/@leafID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<TABLE name="SupplementalDocs">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}SupplementalDoc/{2}DocumentRef</TABLE-PATH>
+   <TABLE-DESCRIPTION>Supplemental Document metadata</TABLE-DESCRIPTION>
+
+   <COLUMN name="leafID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}SupplementalDoc/{2}DocumentRef/@leafID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<!-- =================================================================== -->
+<!-- Documents (def:leaf directly under MetaDataVersion)                 -->
+<!-- =================================================================== -->
+<TABLE name="Documents">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}leaf</TABLE-PATH>
+   <TABLE-DESCRIPTION>Referenced file link metadata</TABLE-DESCRIPTION>
+
+   <COLUMN name="leafID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}leaf/@ID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="href">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}leaf/@{3}href</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>1024</LENGTH>
+   </COLUMN>
+   <COLUMN name="Title">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}leaf/{2}title</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<!-- =================================================================== -->
+<!-- ItemGroupDef (dataset level)                                        -->
+<!-- def:leaf, def:Class/def:SubClass and Description are folded in.     -->
+<!-- =================================================================== -->
+<TABLE name="ItemGroupDefs">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef</TABLE-PATH>
+   <TABLE-DESCRIPTION>Item group (dataset) metadata</TABLE-DESCRIPTION>
+
+   <COLUMN name="ItemGroupSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="ItemGroupOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Name">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/@Name</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Repeating">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/@Repeating</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>3</LENGTH>
+   </COLUMN>
+   <COLUMN name="IsReferenceData">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/@IsReferenceData</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>3</LENGTH>
+   </COLUMN>
+   <COLUMN name="SASDatasetName">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/@SASDatasetName</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>32</LENGTH>
+   </COLUMN>
+   <COLUMN name="Domain">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/@Domain</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>32</LENGTH>
+   </COLUMN>
+   <COLUMN name="Purpose">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/@Purpose</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>20</LENGTH>
+   </COLUMN>
+   <COLUMN name="Structure">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/@{2}Structure</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="Class">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{2}Class/@Name</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="SubClass">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{2}Class/{2}SubClass/@Name</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="StandardOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/@{2}StandardOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="ArchiveLocationID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/@{2}ArchiveLocationID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="CommentOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/@{2}CommentOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="IsNonStandard">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/@{2}IsNonStandard</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>3</LENGTH>
+   </COLUMN>
+   <COLUMN name="HasNoData">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/@{2}HasNoData</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>3</LENGTH>
+   </COLUMN>
+   <COLUMN name="Label">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{1}Description/{1}TranslatedText</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="leafID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{2}leaf/@ID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="href">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{2}leaf/@{3}href</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>1024</LENGTH>
+   </COLUMN>
+   <COLUMN name="Title">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{2}leaf/{2}title</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<!-- =================================================================== -->
+<!-- ItemRef within each ItemGroupDef (dataset variable references)      -->
+<!-- =================================================================== -->
+<TABLE name="ItemGroupItemRefs">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{1}ItemRef</TABLE-PATH>
+   <TABLE-DESCRIPTION>Set of items within each item group</TABLE-DESCRIPTION>
+
+   <COLUMN name="ItemGroupSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="ItemOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{1}ItemRef/@ItemOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="OrderNumber">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{1}ItemRef/@OrderNumber</PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="Mandatory">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{1}ItemRef/@Mandatory</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>3</LENGTH>
+   </COLUMN>
+   <COLUMN name="KeySequence">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{1}ItemRef/@KeySequence</PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="MethodOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{1}ItemRef/@MethodOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Role">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{1}ItemRef/@Role</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="RoleCodeListOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{1}ItemRef/@RoleCodeListOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="CollectionExceptionConditionOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{1}ItemRef/@CollectionExceptionConditionOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="IsNonStandard">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{1}ItemRef/@{2}IsNonStandard</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>3</LENGTH>
+   </COLUMN>
+   <COLUMN name="HasNoData">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemGroupDef/{1}ItemRef/@{2}HasNoData</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>3</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<!-- =================================================================== -->
+<!-- ItemDef (variable level)                                            -->
+<!-- Description, def:Origin, CodeListRef, def:ValueListRef and Alias    -->
+<!-- are folded in (first occurrence only).                              -->
+<!-- =================================================================== -->
+<TABLE name="ItemDefs">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef</TABLE-PATH>
+   <TABLE-DESCRIPTION>Item (variable) metadata</TABLE-DESCRIPTION>
+
+   <COLUMN name="ItemOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Name">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/@Name</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="DataType">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/@DataType</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>18</LENGTH>
+   </COLUMN>
+   <COLUMN name="Length">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/@Length</PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="SignificantDigits">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/@SignificantDigits</PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="SASFieldName">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/@SASFieldName</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>32</LENGTH>
+   </COLUMN>
+   <COLUMN name="DisplayFormat">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/@{2}DisplayFormat</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="CommentOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/@{2}CommentOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Label">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/{1}Description/{1}TranslatedText</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="CodeListOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/{1}CodeListRef/@CodeListOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="ValueListOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/{2}ValueListRef/@ValueListOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="OriginType">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/{2}Origin/@Type</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>40</LENGTH>
+   </COLUMN>
+   <COLUMN name="OriginSource">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/{2}Origin/@Source</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>40</LENGTH>
+   </COLUMN>
+   <COLUMN name="OriginDescription">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/{2}Origin/{1}Description/{1}TranslatedText</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="leafID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/{2}Origin/{2}DocumentRef/@leafID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="PageRefs">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/{2}Origin/{2}DocumentRef/{2}PDFPageRef/@PageRefs</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="PageRefType">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/{2}Origin/{2}DocumentRef/{2}PDFPageRef/@Type</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>16</LENGTH>
+   </COLUMN>
+   <COLUMN name="PageRefTitle">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/{2}Origin/{2}DocumentRef/{2}PDFPageRef/@Title</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="AliasName">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/{1}Alias/@Name</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="AliasContext">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}ItemDef/{1}Alias/@Context</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<!-- =================================================================== -->
+<!-- def:ValueListDef + ItemRef (value level metadata)                   -->
+<!-- =================================================================== -->
+<TABLE name="ValueLists">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef</TABLE-PATH>
+   <TABLE-DESCRIPTION>Value List metadata</TABLE-DESCRIPTION>
+
+   <COLUMN name="ValueListSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="ValueListOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<TABLE name="ValueListItemRefs">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef/{1}ItemRef</TABLE-PATH>
+   <TABLE-DESCRIPTION>Set of items within each value list</TABLE-DESCRIPTION>
+
+   <COLUMN name="ValueListSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="OID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef/{1}ItemRef/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="ItemOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef/{1}ItemRef/@ItemOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="OrderNumber">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef/{1}ItemRef/@OrderNumber</PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="Mandatory">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef/{1}ItemRef/@Mandatory</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>3</LENGTH>
+   </COLUMN>
+   <COLUMN name="KeySequence">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef/{1}ItemRef/@KeySequence</PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="MethodOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef/{1}ItemRef/@MethodOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Role">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef/{1}ItemRef/@Role</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="RoleCodeListOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef/{1}ItemRef/@RoleCodeListOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="CollectionExceptionConditionOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef/{1}ItemRef/@CollectionExceptionConditionOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="WhereClauseOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef/{1}ItemRef/{2}WhereClauseRef/@WhereClauseOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="IsNonStandard">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef/{1}ItemRef/@{2}IsNonStandard</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>3</LENGTH>
+   </COLUMN>
+   <COLUMN name="HasNoData">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}ValueListDef/{1}ItemRef/@{2}HasNoData</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>3</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<!-- =================================================================== -->
+<!-- def:WhereClauseDef / RangeCheck / CheckValue                        -->
+<!-- =================================================================== -->
+<TABLE name="WhereClauseDefs">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}WhereClauseDef</TABLE-PATH>
+   <TABLE-DESCRIPTION>WhereClause definitions</TABLE-DESCRIPTION>
+
+   <COLUMN name="WhereClauseSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}WhereClauseDef</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="WhereClauseOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}WhereClauseDef/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="CommentOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}WhereClauseDef/@{2}CommentOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<TABLE name="WhereClauseRangeChecks">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}WhereClauseDef/{1}RangeCheck</TABLE-PATH>
+   <TABLE-DESCRIPTION>WhereClause range check metadata</TABLE-DESCRIPTION>
+
+   <COLUMN name="WhereClauseSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}WhereClauseDef</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="RangeCheckSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}WhereClauseDef/{1}RangeCheck</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="RangeCheckOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}WhereClauseDef/{1}RangeCheck/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Comparator">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}WhereClauseDef/{1}RangeCheck/@Comparator</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>5</LENGTH>
+   </COLUMN>
+   <COLUMN name="SoftHard">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}WhereClauseDef/{1}RangeCheck/@SoftHard</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>4</LENGTH>
+   </COLUMN>
+   <COLUMN name="ItemOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}WhereClauseDef/{1}RangeCheck/@{2}ItemOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<TABLE name="WhereClauseCheckValues">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}WhereClauseDef/{1}RangeCheck/{1}CheckValue</TABLE-PATH>
+   <TABLE-DESCRIPTION>WhereClause range check comparison values</TABLE-DESCRIPTION>
+
+   <COLUMN name="RangeCheckSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}WhereClauseDef/{1}RangeCheck</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="CheckValueSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}WhereClauseDef/{1}RangeCheck/{1}CheckValue</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="CheckValue">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}WhereClauseDef/{1}RangeCheck/{1}CheckValue</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>512</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<!-- =================================================================== -->
+<!-- CodeList + CodeListItem/EnumeratedItem                              -->
+<!-- ExternalCodeList is folded into CodeLists.                          -->
+<!-- Decode and Alias are folded into CodeListItems/EnumeratedItems.     -->
+<!-- =================================================================== -->
+<TABLE name="CodeLists">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList</TABLE-PATH>
+   <TABLE-DESCRIPTION>Codelist metadata</TABLE-DESCRIPTION>
+
+   <COLUMN name="CodeListSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="CodeListOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Name">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/@Name</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="DataType">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/@DataType</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>7</LENGTH>
+   </COLUMN>
+   <COLUMN name="SASFormatName">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/@SASFormatName</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>8</LENGTH>
+   </COLUMN>
+   <COLUMN name="CommentOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/@{2}CommentOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="StandardOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/@{2}StandardOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="IsNonStandard">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/@{2}IsNonStandard</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>3</LENGTH>
+   </COLUMN>
+   <COLUMN name="AliasName">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}Alias/@Name</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="AliasContext">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}Alias/@Context</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Dictionary">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}ExternalCodeList/@Dictionary</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="DictionaryVersion">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}ExternalCodeList/@Version</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="DictionaryHref">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}ExternalCodeList/@href</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>512</LENGTH>
+   </COLUMN>
+   <COLUMN name="DictionaryRef">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}ExternalCodeList/@ref</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>512</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<TABLE name="CodeListItems">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}CodeListItem</TABLE-PATH>
+   <TABLE-DESCRIPTION>Coded codelist values</TABLE-DESCRIPTION>
+
+   <COLUMN name="CodeListSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="OID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}CodeListItem/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="CodedValue">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}CodeListItem/@CodedValue</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>512</LENGTH>
+   </COLUMN>
+   <COLUMN name="Rank">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}CodeListItem/@Rank</PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="OrderNumber">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}CodeListItem/@OrderNumber</PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="ExtendedValue">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}CodeListItem/@{2}ExtendedValue</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>3</LENGTH>
+   </COLUMN>
+   <COLUMN name="Decode">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}CodeListItem/{1}Decode/{1}TranslatedText</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="AliasName">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}CodeListItem/{1}Alias/@Name</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="AliasContext">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}CodeListItem/{1}Alias/@Context</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<TABLE name="EnumeratedItems">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}EnumeratedItem</TABLE-PATH>
+   <TABLE-DESCRIPTION>Enumerated codelist items</TABLE-DESCRIPTION>
+
+   <COLUMN name="CodeListSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="OID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}EnumeratedItem/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="CodedValue">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}EnumeratedItem/@CodedValue</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>512</LENGTH>
+   </COLUMN>
+   <COLUMN name="Rank">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}EnumeratedItem/@Rank</PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="OrderNumber">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}EnumeratedItem/@OrderNumber</PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="ExtendedValue">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}EnumeratedItem/@{2}ExtendedValue</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>3</LENGTH>
+   </COLUMN>
+   <COLUMN name="AliasName">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}EnumeratedItem/{1}Alias/@Name</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="AliasContext">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}CodeList/{1}EnumeratedItem/{1}Alias/@Context</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<!-- =================================================================== -->
+<!-- MethodDef / def:CommentDef (Description + DocumentRef folded in)    -->
+<!-- =================================================================== -->
+<TABLE name="MethodDefs">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}MethodDef</TABLE-PATH>
+   <TABLE-DESCRIPTION>Item value derivation method information</TABLE-DESCRIPTION>
+
+   <COLUMN name="MethodOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}MethodDef/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Name">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}MethodDef/@Name</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Type">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}MethodDef/@Type</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>11</LENGTH>
+   </COLUMN>
+   <COLUMN name="Description">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}MethodDef/{1}Description/{1}TranslatedText</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="leafID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}MethodDef/{2}DocumentRef/@leafID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="PageRefs">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}MethodDef/{2}DocumentRef/{2}PDFPageRef/@PageRefs</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="PageRefType">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}MethodDef/{2}DocumentRef/{2}PDFPageRef/@Type</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>16</LENGTH>
+   </COLUMN>
+   <COLUMN name="PageRefTitle">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}MethodDef/{2}DocumentRef/{2}PDFPageRef/@Title</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="FirstPage">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}MethodDef/{2}DocumentRef/{2}PDFPageRef/@FirstPage</PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="LastPage">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{1}MethodDef/{2}DocumentRef/{2}PDFPageRef/@LastPage</PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+</TABLE>
+
+<TABLE name="CommentDefs">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}CommentDef</TABLE-PATH>
+   <TABLE-DESCRIPTION>Comment metadata</TABLE-DESCRIPTION>
+
+   <COLUMN name="CommentOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}CommentDef/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Description">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}CommentDef/{1}Description/{1}TranslatedText</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="leafID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}CommentDef/{2}DocumentRef/@leafID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="PageRefs">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}CommentDef/{2}DocumentRef/{2}PDFPageRef/@PageRefs</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="PageRefType">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}CommentDef/{2}DocumentRef/{2}PDFPageRef/@Type</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>16</LENGTH>
+   </COLUMN>
+   <COLUMN name="PageRefTitle">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}CommentDef/{2}DocumentRef/{2}PDFPageRef/@Title</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="FirstPage">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}CommentDef/{2}DocumentRef/{2}PDFPageRef/@FirstPage</PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="LastPage">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{2}CommentDef/{2}DocumentRef/{2}PDFPageRef/@LastPage</PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+</TABLE>
+
+<!-- =================================================================== -->
+<!-- ARM: Analysis Result Metadata (Define-XML 2.1)                      -->
+<!-- =================================================================== -->
+<TABLE name="ResultDisplays">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay</TABLE-PATH>
+   <TABLE-DESCRIPTION>Analysis Result Display metadata</TABLE-DESCRIPTION>
+
+   <COLUMN name="ResultDisplaySeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="ResultDisplayOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="Name">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/@Name</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="Description">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{1}Description/{1}TranslatedText</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="leafID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{2}DocumentRef/@leafID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="PageRefs">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{2}DocumentRef/{2}PDFPageRef/@PageRefs</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="PageRefType">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{2}DocumentRef/{2}PDFPageRef/@Type</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>16</LENGTH>
+   </COLUMN>
+   <COLUMN name="PageRefTitle">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{2}DocumentRef/{2}PDFPageRef/@Title</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<TABLE name="AnalysisResults">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult</TABLE-PATH>
+   <TABLE-DESCRIPTION>Analysis Results</TABLE-DESCRIPTION>
+
+   <COLUMN name="ResultDisplaySeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="AnalysisResultSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="AnalysisResultOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/@OID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="ParameterOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/@ParameterOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="AnalysisReason">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/@AnalysisReason</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="AnalysisPurpose">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/@AnalysisPurpose</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="Description">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{1}Description/{1}TranslatedText</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="AnalysisDatasetsCommentOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}AnalysisDatasets/@{2}CommentOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<TABLE name="AnalysisDatasets">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}AnalysisDatasets/{6}AnalysisDataset</TABLE-PATH>
+   <TABLE-DESCRIPTION>Analysis Datasets</TABLE-DESCRIPTION>
+
+   <COLUMN name="AnalysisResultSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="AnalysisDatasetSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}AnalysisDatasets/{6}AnalysisDataset</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="ItemGroupOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}AnalysisDatasets/{6}AnalysisDataset/@ItemGroupOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="WhereClauseOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}AnalysisDatasets/{6}AnalysisDataset/{2}WhereClauseRef/@WhereClauseOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="CommentOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}AnalysisDatasets/{6}AnalysisDataset/@{2}CommentOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<TABLE name="AnalysisVariables">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}AnalysisDatasets/{6}AnalysisDataset/{6}AnalysisVariable</TABLE-PATH>
+   <TABLE-DESCRIPTION>Analysis Datasets Analysis Variables</TABLE-DESCRIPTION>
+
+   <COLUMN name="AnalysisDatasetSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}AnalysisDatasets/{6}AnalysisDataset</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="AnalysisVariableSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}AnalysisDatasets/{6}AnalysisDataset/{6}AnalysisVariable</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="ItemOID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}AnalysisDatasets/{6}AnalysisDataset/{6}AnalysisVariable/@ItemOID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<TABLE name="AnalysisDocumentation">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}Documentation</TABLE-PATH>
+   <TABLE-DESCRIPTION>Analysis Documentation</TABLE-DESCRIPTION>
+
+   <COLUMN name="AnalysisResultSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="Documentation">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}Documentation/{1}Description/{1}TranslatedText</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="leafID">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}Documentation/{2}DocumentRef/@leafID</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>128</LENGTH>
+   </COLUMN>
+   <COLUMN name="PageRefs">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}Documentation/{2}DocumentRef/{2}PDFPageRef/@PageRefs</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+   <COLUMN name="PageRefType">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}Documentation/{2}DocumentRef/{2}PDFPageRef/@Type</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>16</LENGTH>
+   </COLUMN>
+   <COLUMN name="PageRefTitle">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}Documentation/{2}DocumentRef/{2}PDFPageRef/@Title</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+</TABLE>
+
+<TABLE name="AnalysisProgrammingCode">
+   <TABLE-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}ProgrammingCode</TABLE-PATH>
+   <TABLE-DESCRIPTION>Analysis Programming Code</TABLE-DESCRIPTION>
+
+   <COLUMN name="AnalysisResultSeq" retain="YES" class="ORDINAL">
+     <INCREMENT-PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult</INCREMENT-PATH>
+     <TYPE>numeric</TYPE><DATATYPE>integer</DATATYPE>
+   </COLUMN>
+   <COLUMN name="Context">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}ProgrammingCode/@Context</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>200</LENGTH>
+   </COLUMN>
+   <COLUMN name="Code">
+     <PATH syntax="XPathENR">/{1}ODM/{1}Study/{1}MetaDataVersion/{6}AnalysisResultDisplays/{6}ResultDisplay/{6}AnalysisResult/{6}ProgrammingCode/{6}Code</PATH>
+     <TYPE>character</TYPE><DATATYPE>string</DATATYPE><LENGTH>2000</LENGTH>
+   </COLUMN>
+</TABLE>
+
+</SXLEMAP>
