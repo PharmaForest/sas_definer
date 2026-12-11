@@ -4,7 +4,7 @@
 
 Creates a Define-XML file directly from a metadata specification Excel file.
 It runs `%spec2meta()` to create the metadata datasets in WORK,
-and then `%definexml()` to write the Define-XML file.
+and then `%meta2define()` to write the Define-XML file.
 
 #### Parameters
 
@@ -38,6 +38,6 @@ and then `%definexml()` to write the Define-XML file.
 %spec2meta(specfile=&specfile.);
 
 /* Create Define-XML from the metadata datasets */
-%definexml(outfile=&outfile.);
+%meta2define(outfile=&outfile.);
 
 %mend createdefine;
