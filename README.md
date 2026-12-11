@@ -1,9 +1,9 @@
-# SAS_definer (latest version 0.1.1)
+# SAS_definer (latest version 0.2.0)
 A SAS package to provide macros for creating a CDISC **Define-XML** file from an Excel metadata specification.
 The Excel spec format is based on the one in *"Implementing CDISC Using SAS: An End-to-End Guide, Revised Second Edition"*.
 The package converts an Excel spec into SAS metadata datasets and then writes Define-XML (version 2.0).
-`%definexml()` and its helper macros are based on the definexml macros by Katja Glass (PHUSE, MIT License, 2016), with modifications.
-Support for Define-XML 2.1, reverse conversion to Excel, and Analysis Results Metadata (ARM) is planned.
+`%meta2define()` and its helper macros are based on the definexml macros by Katja Glass (PHUSE, MIT License, 2016), with modifications.
+Support for Define-XML 2.1, reverse conversion to Excel is planned.
 
 <img src="https://github.com/PharmaForest/sas_definer/blob/main/sas_definer_logo.png?raw=true" alt="SAS_definer" width="300"/>
 
@@ -45,7 +45,7 @@ Excel metadata specification
       SAS metadata datasets
               |
               v
-          %definexml()
+        %meta2define() (originally %defineXML)
               |
               v
         Define-XML 2.0
@@ -59,7 +59,6 @@ Packaging this workflow with the **SAS Packages Framework (SPF)** makes it easie
 
 - **Define-XML 2.1 support:** Extend the current Define-XML 2.0 generation workflow to version 2.1.
 - **Define-XML to Excel conversion:** Add a reverse workflow to generate a metadata specification workbook from an existing Define-XML file.
-- **Analysis Results Metadata (ARM):** Extend metadata support to include analysis results metadata.
 
 Contributions to development, testing, and discussions are welcome via the [PharmaForest sas_definer repository](https://github.com/PharmaForest/sas_definer).
 
@@ -69,7 +68,7 @@ Contributions to development, testing, and discussions are welcome via the [Phar
 
 ### Purpose:
     Creates a Define-XML file directly from a metadata specification Excel file.
-    It runs %spec2meta() and then %definexml().
+    It runs %spec2meta() and then %meta2define().
 
 ### Parameters:
 ~~~sas
@@ -89,6 +88,7 @@ A dummy specification (`ADAM_METADATA_dummy.xlsx`) is included as additional con
 
 
 ## Version history
+0.2.0 : Added ARM creation feature. Changed macro name from %definexml to %meta2define   
 0.1.1 : Changed macro name from %spec2xml to %createDefine  
 0.1.0 : Initial version
 
